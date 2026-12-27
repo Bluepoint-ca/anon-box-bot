@@ -45,6 +45,8 @@ const commands = [
   new SlashCommandBuilder().setName("質問者確認").setDescription("【管理者】匿名質問の質問者を確認")
     .addIntegerOption(o => o.setName("番号").setDescription("質問番号").setRequired(true).setMinValue(1))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+  new SlashCommandBuilder().setName("案内文投稿").setDescription("【管理者】匿名質問箱の案内文を投稿してピン留め")
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   new SlashCommandBuilder().setName("質問削除").setDescription("【管理者】匿名質問を削除")
     .addIntegerOption(o => o.setName("番号").setDescription("質問番号").setRequired(true).setMinValue(1))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
@@ -108,6 +110,18 @@ client.on("interactionCreate", async (interaction) => {
           ? `匿名質問 #${n} の質問者: <@${q.userId}>（${new Date(q.createdAt).toISOString()}）`
           : `匿名質問 #${n} は見つかりません。`;
         await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+        return;
+      }
+      if (interaction.commandName === "案内文投稿") {
+        const channelId = L.getChannel(state, interaction.guildId) ?? interaction.channelId;
+        const ch = await client.channels.fetch(channelId).catch(() => null);
+        if (!ch?.isTextBased()) {
+          await interaction.reply({ content: "投稿先チャンネルが見つかりません。", flags: MessageFlags.Ephemeral });
+          return;
+        }
+        const msg = await ch.send({ content: L.ANNOUNCEMENT, allowedMentions: { parse: [] } });
+        await msg.pin().catch(() => {});
+        await interaction.reply({ content: "案内文を投稿してピン留めしました。", flags: MessageFlags.Ephemeral });
         return;
       }
       if (interaction.commandName === "質問削除") {
