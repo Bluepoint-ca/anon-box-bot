@@ -80,6 +80,22 @@ export function markDeleted(state, guildId, number) {
   return { ok: true, messageId: q.messageId, threadId: q.threadId };
 }
 
+// 新着質問のメール通知文面（質問者名は含めない）
+export function buildQuestionEmail({ guildName, number, text, url }) {
+  return {
+    subject: `【匿名質問 #${number}】${guildName} に新しい質問が届きました`,
+    body: [
+      `${guildName} に匿名質問 #${number} が投稿されました。`,
+      "",
+      "----- 質問内容 -----",
+      text,
+      "--------------------",
+      "",
+      `回答スレッド: ${url}`,
+    ].join("\n"),
+  };
+}
+
 // スレッド返信を質問者へ通知すべきか判定（本人・Bot自身は除外、通知は1質問あたり上限あり）
 export function shouldNotify(state, guildId, threadId, authorId, isBot) {
   if (isBot) return null;

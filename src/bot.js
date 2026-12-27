@@ -21,6 +21,22 @@ function save() {
 }
 let state = load();
 
+// 新着質問をメール通知（RESEND_API_KEY と REPORT_EMAIL が設定されている場合のみ）
+async function notifyEmail(guildName, number, text, url) {
+  const key = process.env.RESEND_API_KEY;
+  const to = process.env.REPORT_EMAIL;
+  if (!key || !to) return;
+  const { subject, body } = L.buildQuestionEmail({ guildName, number, text, url });
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: "onboarding@resend.dev", to, subject, text: body }),
+    });
+    if (!res.ok) console.error("email notify failed", res.status, await res.text());
+  } catch (e) { console.error("email notify failed", e.message); }
+}
+
 const commands = [
   new SlashCommandBuilder().setName("匿名質問").setDescription("名前を出さずに質問を投稿"),
   new SlashCommandBuilder().setName("質問箱設定").setDescription("【管理者】匿名質問の投稿先チャンネルを設定")
@@ -145,6 +161,7 @@ client.on("interactionCreate", async (interaction) => {
       } catch (e) { console.error("thread failed", e.message); }
       L.attachMessage(state, interaction.guildId, r.number, msg.id, threadId);
       save();
+      notifyEmail(interaction.guild?.name ?? "Discordサーバー", r.number, r.text, msg.url);
       await interaction.reply({
         content: `匿名質問 #${r.number} を投稿しました。返信が付いたらDMでお知らせします。`,
         flags: MessageFlags.Ephemeral,
